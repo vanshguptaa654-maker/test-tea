@@ -405,7 +405,7 @@ function renderCharts(labels, scores, submissions) {
         }
 
         async function shareTest(testId) {
-            const url = `http://localhost:3001/solve-test.html?id=${testId}`;
+            const url = `https://test-stu.onrender.com/solve-test.html?id=${testId}`;
             if (navigator.share) {
                 try { await navigator.share({ title: 'Take My Quiz', url: url }); } catch (err) {}
             } else {
