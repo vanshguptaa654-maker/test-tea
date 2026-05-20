@@ -1,0 +1,185 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>TestGen AI | Create Tests Effortlessly</title>
+    <link rel="stylesheet" href="style.css">
+    <style>
+        /* Internal styles specific to landing page layout */
+        :root {
+            --primary-color: #4a90e2;
+            --secondary-color: #2c3e50;
+            --bg-light: #f9f9f9;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            margin: 0;
+            color: var(--secondary-color);
+            scroll-behavior: smooth;
+        }
+
+        nav {
+            background: white;
+            padding: 1rem 5%;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+            position: fixed;
+            width: 100%;
+            top: 0;
+            z-index: 1000;
+            box-sizing: border-box;
+        }
+
+        .logo {
+            font-size: 1.5rem;
+            font-weight: bold;
+            color: var(--primary-color);
+        }
+
+        .nav-links a {
+            margin: 0 15px;
+            text-decoration: none;
+            color: var(--secondary-color);
+            font-weight: 500;
+        }
+
+        .signin-btn {
+            background: var(--primary-color);
+            color: white;
+            border: none;
+            padding: 10px 25px;
+            border-radius: 5px;
+            cursor: pointer;
+            font-weight: 600;
+            transition: background 0.3s;
+        }
+
+        .signin-btn:hover {
+            background: #357abd;
+        }
+
+        .hero {
+            height: 100vh;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            text-align: center;
+            background: linear-gradient(135deg, #f5f7fa 0%, #c3cfe2 100%);
+            padding: 0 20px;
+        }
+
+        .hero h1 {
+            font-size: 3rem;
+            margin-bottom: 20px;
+        }
+
+        .hero p {
+            font-size: 1.2rem;
+            max-width: 600px;
+            margin-bottom: 30px;
+        }
+
+        section {
+            padding: 80px 10%;
+        }
+
+        #about { background: white; }
+        #contact { background: var(--bg-light); }
+
+        .contact-container {
+            display: flex;
+            gap: 50px;
+            margin-top: 30px;
+        }
+
+        .contact-form {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+        }
+
+        .contact-form input, .contact-form textarea {
+            margin-bottom: 15px;
+            padding: 12px;
+            border: 1px solid #ddd;
+            border-radius: 4px;
+        }
+
+        footer {
+            text-align: center;
+            padding: 20px;
+            background: var(--secondary-color);
+            color: white;
+        }
+    </style>
+</head>
+<body>
+
+    <nav>
+        <div class="logo">TestGen AI</div>
+        <div class="nav-links">
+            <a href="#home">Home</a>
+            <a href="#about">About Us</a>
+            <a href="#contact">Contact</a>
+        </div>
+        <button class="signin-btn" onclick="location.href='login.html'">Sign In</button>
+    </nav>
+
+    <header id="home" class="hero">
+        <h1>Generate Smarter Tests in Seconds</h1>
+        <p>Whether you want to write questions manually or use our powerful Gemini AI to generate topics instantly—TestGen AI has you covered.</p>
+        <button class="signin-btn" style="padding: 15px 40px; font-size: 1.1rem;" onclick="location.href='register.html'">Get Started for Free</button>
+    </header>
+
+    <section id="about">
+        <h2>About Us</h2>
+        <hr align="left" width="50" style="border: 2px solid var(--primary-color);">
+        <p>TestGen AI is a cutting-edge platform designed for educators and trainers. We believe that assessment should be easy, not time-consuming. Our tool integrates <strong>Google Gemini AI</strong> to help you build comprehensive quizzes from just a single topic, or you can use our intuitive manual template.</p>
+        <ul>
+            <li>✨ AI-Powered Question Generation</li>
+            <li>📱 Instant QR Code for Students</li>
+            <li>📊 Detailed Teacher Analytics</li>
+            <li>✅ Easy OTP-based Registration</li>
+        </ul>
+    </section>
+
+    <section id="contact">
+        <h2>Contact Us</h2>
+        <div class="contact-container">
+            <div style="flex: 1;">
+                <h3>Get in touch</h3>
+                <p>Have questions about how the QR code system works? Send us a message and our support team will get back to you within 24 hours.</p>
+                <p>📧 support@testgenai.com</p>
+                <p>📍 123 AI Lane, Tech City</p>
+            </div>
+            <form class="contact-form">
+                <input type="text" placeholder="Your Name" required>
+                <input type="email" placeholder="Your Email" required>
+                <textarea rows="5" placeholder="Your Message" required></textarea>
+                <button type="submit" class="signin-btn">Send Message</button>
+            </form>
+        </div>
+    </section>
+
+    <footer>
+        <p>&copy; 2026 TestGen AI. All rights reserved.</p>
+    </footer>
+
+    <script>
+        // Smooth scrolling for navigation links
+        document.querySelectorAll('a[href^="#"]').forEach(anchor => {
+            anchor.addEventListener('click', function (e) {
+                e.preventDefault();
+                document.querySelector(this.getAttribute('href')).scrollIntoView({
+                    behavior: 'smooth'
+                });
+            });
+        });
+    </script>
+</body>
+</html>

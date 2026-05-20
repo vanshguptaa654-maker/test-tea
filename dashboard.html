@@ -1,0 +1,536 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Teacher Dashboard | TestGen Pro</title>
+    <style>
+        :root { --primary: #4a90e2; --dark: #2c3e50; --bg: #f0f2f5; --success: #28a745; --danger: #dc3545; --warning: #f39c12; }
+        body { font-family: 'Segoe UI', sans-serif; margin: 0; display: flex; background: var(--bg); }
+        
+        /* Sidebar */
+        .sidebar { width: 260px; height: 100vh; background: var(--dark); color: white; position: fixed; padding: 20px; box-sizing: border-box; }
+        .sidebar h2 { font-size: 1.2rem; border-bottom: 1px solid #455a64; padding-bottom: 15px; }
+        .sidebar button { width: 100%; padding: 12px; margin: 10px 0; background: transparent; color: white; border: 1px solid #455a64; border-radius: 6px; cursor: pointer; text-align: left; transition: 0.3s; }
+        .sidebar button:hover, .sidebar button.active { background: var(--primary); border-color: var(--primary); }
+
+        /* Main Content */
+        .main-content { margin-left: 260px; padding: 40px; width: calc(100% - 260px); min-height: 100vh; box-sizing: border-box; }
+        .section { display: none; background: white; padding: 30px; border-radius: 12px; box-shadow: 0 4px 12px rgba(0,0,0,0.05); }
+        .section.active { display: block; }
+
+        /* Create Test Elements */
+        .mode-selector { margin-bottom: 25px; display: flex; gap: 15px; }
+        .q-card { border: 1px solid #eee; padding: 20px; margin-bottom: 15px; border-radius: 8px; background: #fafbfc; position: relative; }
+        .q-card:hover { border-color: var(--primary); }
+        
+        input, select, textarea { padding: 10px; margin: 5px 0; border: 1px solid #ddd; border-radius: 4px; width: 100%; box-sizing: border-box; font-family: inherit; }
+        
+        /* Highlighted Correct Answer Input */
+        .q-correct { border: 2px solid #e2e8f0; background: #f0fff4; font-weight: 600; }
+        .q-correct:focus { border-color: var(--success); outline: none; }
+
+        .btn-add { background: var(--success); color: white; border: none; padding: 10px 20px; border-radius: 4px; cursor: pointer; margin-top: 10px; font-weight: 600; }
+        .save-btn { background: var(--primary); color: white; padding: 12px 25px; border: none; border-radius: 6px; cursor: pointer; font-size: 1rem; transition: 0.3s; }
+        .save-btn:disabled { background: #ccc; cursor: not-allowed; }
+        
+        .remove-q { color: var(--danger); background: none; border: none; cursor: pointer; font-size: 0.85rem; float: right; padding: 5px; }
+
+        /* History & Response Styles */
+        .test-card { border: 1px solid #ddd; padding: 20px; margin-bottom: 15px; border-radius: 8px; background: white; box-shadow: 0 2px 4px rgba(0,0,0,0.05); transition: 0.3s; }
+        .action-btns { margin-top: 15px; display: flex; gap: 10px; flex-wrap: wrap; }
+        .btn-share { background: var(--primary); color: white; border: none; padding: 8px 15px; border-radius: 4px; cursor: pointer; flex: 1; min-width: 100px; }
+        .btn-check { background: var(--dark); color: white; border: none; padding: 8px 15px; border-radius: 4px; cursor: pointer; flex: 1; min-width: 100px; }
+        .btn-toggle { color: white; border: none; padding: 8px 15px; border-radius: 4px; cursor: pointer; flex: 1; min-width: 100px; font-weight: bold; }
+
+        .status-badge { padding: 4px 10px; border-radius: 20px; font-size: 0.75rem; font-weight: bold; text-transform: uppercase; }
+        .status-active { background: #e6fffa; color: #28a745; border: 1px solid #28a745; }
+        .status-inactive { background: #fff5f5; color: #dc3545; border: 1px solid #dc3545; }
+        
+        table { width: 100%; border-collapse: collapse; margin-top: 20px; text-align: left; }
+        th, td { padding: 12px; border-bottom: 1px solid #eee; vertical-align: top; }
+        th { background: #f8fafc; }
+
+        #file-config { display:none; margin-bottom: 25px; padding: 25px; background: #f8fafc; border: 2px dashed #cbd5e0; border-radius: 8px; text-align: center; }
+        #qr-modal { display: none; position: fixed; top: 50%; left: 50%; transform: translate(-50%, -50%); background: white; padding: 30px; border-radius: 12px; box-shadow: 0 0 50px rgba(0,0,0,0.3); text-align: center; z-index: 100; min-width: 300px; }
+        .overlay { display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.5); z-index: 99; }
+    </style>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+</head>
+<body>
+
+    <div class="sidebar">
+        <h2>TestGen Pro</h2>
+        <p id="user-display" style="font-size: 0.8rem; color: #bdc3c7;"></p>
+        <button onclick="showSection('create')" id="btn-create" class="active">Create Test</button>
+        <button onclick="showSection('history')" id="btn-history">Test History</button>
+        <button onclick="showSection('analytics')" id="btn-analytics">Analytics</button>
+        <button onclick="logout()" style="margin-top: 50px; color: #ff7675; border-color: #ff7675;">Logout</button>
+    </div>
+
+    <div class="main-content">
+        <div id="create" class="section active">
+            <h1>Create New Test</h1>
+            <div class="mode-selector">
+                <button class="save-btn" style="background: #6c757d;" onclick="setMode('manual')">Manual Entry</button>
+                <button class="save-btn" onclick="setMode('file')">Import from File</button>
+            </div>
+            
+            <div id="file-config">
+                <h3>Upload Question File</h3>
+                <p style="font-size: 0.85rem; color: #64748b; margin-bottom: 15px;">Supported: CSV, PDF, DOCX</p>
+                <input type="file" id="file-input" accept=".csv, .pdf, .docx" style="max-width: 400px; margin: 15px auto;">
+                <br>
+                <button class="save-btn" id="upload-btn" onclick="handleFileUpload()" style="width: auto;">Extract Questions</button>
+            </div>
+
+            <input type="text" id="test-topic-main" placeholder="Enter Test Title (e.g. Computer Networks Quiz)" style="font-size: 1.2rem; font-weight: bold; margin-bottom: 25px; padding: 15px;">
+            
+            <div id="questions-container"></div>
+            
+            <div style="margin-top: 20px; border-top: 1px solid #eee; padding-top: 20px;">
+                <button class="btn-add" onclick="addManualQuestion()">+ Add New Question</button>
+                <button class="save-btn" id="final-save-btn" onclick="saveCompleteTest()" style="float: right; background: var(--dark);">Save Test & Generate QR</button>
+            </div>
+        </div>
+
+        <div id="history" class="section">
+            <h1>Test History</h1>
+            <div id="history-list">Loading your tests...</div>
+        </div>
+
+        <div id="responses-view" class="section">
+            <button onclick="showSection('history')" style="margin-bottom: 20px; background: #6c757d; color: white; border: none; padding: 8px 15px; border-radius: 4px; cursor: pointer;">← Back to History</button>
+            <h1 id="response-title">Test Responses</h1>
+            <div id="response-stats" style="margin-bottom: 20px; font-weight: bold;"></div>
+            <div id="responses-container"></div>
+        </div>
+
+        <div id="individual-review" class="section">
+            <button id="back-to-responses-btn" style="margin-bottom: 20px; background: #6c757d; color: white; border: none; padding: 8px 15px; border-radius: 4px; cursor: pointer;">← Back to Results</button>
+            <h1 id="review-student-name">Student Review</h1>
+            <div id="review-container"></div>
+        </div>
+
+        <div id="analytics" class="section">
+    <h1>Performance Analytics</h1>
+    <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 20px; margin-top: 20px;">
+        <div style="background: white; padding: 20px; border: 1px solid #eee; border-radius: 8px;">
+            <h3>Average Scores by Test</h3>
+            <canvas id="performanceChart"></canvas>
+        </div>
+        <div style="background: white; padding: 20px; border: 1px solid #eee; border-radius: 8px;">
+            <h3>Total Submissions Trend</h3>
+            <canvas id="submissionChart"></canvas>
+        </div>
+    </div>
+</div>
+    </div>
+
+    <div class="overlay" id="overlay" onclick="closeModal()"></div>
+    <div id="qr-modal">
+        <h3 id="modal-title">Test Created Successfully!</h3>
+        <p>Students can scan this to start the test.</p>
+        <img id="qr-img" src="" alt="QR Code" style="width: 220px; height: 220px; margin: 15px 0; border: 1px solid #eee; padding: 10px;">
+        <br>
+        <button class="save-btn" onclick="closeModal()">Close & View History</button>
+    </div>
+
+    <script>
+        const API_URL = "http://localhost:3000/api";
+        const userEmail = localStorage.getItem('userEmail');
+
+        window.onload = () => {
+            if(!userEmail) window.location.href = 'login.html';
+            document.getElementById('user-display').innerText = `Teacher: ${userEmail}`;
+            loadHistory();
+        };
+
+       function showSection(id) {
+    // Hide all sections and remove 'active' state from sidebar buttons
+    document.querySelectorAll('.section').forEach(s => s.classList.remove('active'));
+    document.querySelectorAll('.sidebar button').forEach(b => b.classList.remove('active'));
+    
+    // Show the selected section
+    const target = document.getElementById(id);
+    if(target) target.classList.add('active');
+    
+    // Highlight the corresponding sidebar button
+    const navBtn = document.getElementById('btn-' + id);
+    if(navBtn) navBtn.classList.add('active');
+
+    // NEW: If the user navigates to the 'analytics' section, trigger the data loading function
+    if (id === 'analytics') {
+        loadAnalytics();
+    }
+}
+
+        function setMode(mode) {
+            document.getElementById('file-config').style.display = (mode === 'file') ? 'block' : 'none';
+        }
+
+        function addManualQuestion(qData = null) {
+            const container = document.getElementById('questions-container');
+            const qDiv = document.createElement('div');
+            qDiv.className = 'q-card';
+            let options = qData?.options || ['', '', '', ''];
+            
+            qDiv.innerHTML = `
+                <button class="remove-q" onclick="this.parentElement.remove()">✕ Remove</button>
+                <input type="text" class="q-text" placeholder="Question Text" value="${qData?.question || ''}">
+                
+                <div class="options-list" style="display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin: 10px 0;">
+                    <input type="text" class="opt" placeholder="Option A" value="${options[0]}">
+                    <input type="text" class="opt" placeholder="Option B" value="${options[1]}">
+                    <input type="text" class="opt" placeholder="Option C" value="${options[2]}">
+                    <input type="text" class="opt" placeholder="Option D" value="${options[3]}">
+                </div>
+
+                <input type="text" class="q-correct" placeholder="Correct Answer (must match one of the options above)" value="${qData?.correctAnswer || ''}">
+                
+                <input type="text" class="q-just" placeholder="Explanation (Why is this answer correct?)" value="${qData?.justification || ''}">
+            `;
+            container.appendChild(qDiv);
+            qDiv.scrollIntoView({ behavior: 'smooth', block: 'center' });
+        }
+
+        async function handleFileUpload() {
+            const fileInput = document.getElementById('file-input');
+            if (fileInput.files.length === 0) return alert("Please select a file to upload.");
+            
+            const formData = new FormData();
+            formData.append('questionFile', fileInput.files[0]);
+            
+            try {
+                const res = await fetch(`${API_URL}/extract-file`, { method: 'POST', body: formData });
+                const data = await res.json();
+                
+                if (data.error) throw new Error(data.error);
+                
+                data.forEach(q => addManualQuestion(q));
+                fileInput.value = "";
+                alert("Questions extracted! Please review the correct answers.");
+            } catch (err) { 
+                alert("File processing failed: " + err.message); 
+            }
+        }
+
+        let performanceChart, submissionChart;
+
+async function loadAnalytics() {
+    const container = document.getElementById('analytics');
+    try {
+        // 1. Fetch all tests for this teacher
+        const res = await fetch(`${API_URL}/test-history/${userEmail}`);
+        const tests = await res.json();
+
+        if (!tests || tests.length === 0) return;
+
+        const labels = [];
+        const avgScores = [];
+        const submissionCounts = [];
+
+        // 2. Fetch details for each test to get scores
+        for (const test of tests) {
+            const resp = await fetch(`${API_URL}/test-responses/${test._id}`);
+            const data = await resp.json();
+            
+            labels.push(test.topic);
+            submissionCounts.push(data.responses ? data.responses.length : 0);
+
+            if (data.responses && data.responses.length > 0) {
+                const totalScore = data.responses.reduce((sum, r) => sum + r.score, 0);
+                const avg = (totalScore / (data.responses.length * test.questions.length)) * 100;
+                avgScores.push(avg.toFixed(1));
+            } else {
+                avgScores.push(0);
+            }
+        }
+
+        renderCharts(labels, avgScores, submissionCounts);
+    } catch (err) {
+        console.error("Analytics Error:", err);
+    }
+}
+
+function renderCharts(labels, scores, submissions) {
+    // Destroy existing charts if they exist to prevent memory leaks/overlap
+    if (performanceChart) performanceChart.destroy();
+    if (submissionChart) submissionChart.destroy();
+
+    // Performance Bar Chart
+    performanceChart = new Chart(document.getElementById('performanceChart'), {
+        type: 'bar',
+        data: {
+            labels: labels,
+            datasets: [{
+                label: 'Avg Score (%)',
+                data: scores,
+                backgroundColor: '#4a90e2',
+                borderRadius: 5
+            }]
+        },
+        options: { responsive: true, scales: { y: { beginAtZero: true, max: 100 } } }
+    });
+
+    // Submissions Line Chart
+    submissionChart = new Chart(document.getElementById('submissionChart'), {
+        type: 'line',
+        data: {
+            labels: labels,
+            datasets: [{
+                label: 'Total Submissions',
+                data: submissions,
+                borderColor: '#28a745',
+                tension: 0.3,
+                fill: true,
+                backgroundColor: 'rgba(40, 167, 69, 0.1)'
+            }]
+        },
+        options: { responsive: true }
+    });
+}
+
+        async function saveCompleteTest() {
+            const topic = document.getElementById('test-topic-main').value;
+            const qBlocks = document.querySelectorAll('.q-card');
+            
+            if(!topic) return alert("Please enter a Test Title");
+            if(qBlocks.length === 0) return alert("Please add at least one question");
+
+            const questions = [];
+            let isValid = true;
+
+            qBlocks.forEach((block, index) => {
+                const questionText = block.querySelector('.q-text').value;
+                const opts = Array.from(block.querySelectorAll('.opt')).map(o => o.value);
+                const correct = block.querySelector('.q-correct').value.trim();
+                const just = block.querySelector('.q-just').value;
+
+                if(!questionText || !correct) {
+                    isValid = false;
+                    block.style.borderColor = 'var(--danger)';
+                } else {
+                    block.style.borderColor = '#eee';
+                }
+
+                questions.push({
+                    question: questionText,
+                    options: opts,
+                    correctAnswer: correct,
+                    justification: just
+                });
+            });
+
+            if(!isValid) return alert("Please fill in all question texts and correct answers.");
+
+            try {
+                const res = await fetch(`${API_URL}/save-test`, {
+                    method: 'POST',
+                    headers: {'Content-Type': 'application/json'},
+                    body: JSON.stringify({ email: userEmail, topic, questions })
+                });
+                
+                const result = await res.json();
+                if(result.qrCode) {
+                    document.getElementById('qr-img').src = result.qrCode;
+                    document.getElementById('qr-modal').style.display = 'block';
+                    document.getElementById('overlay').style.display = 'block';
+                    loadHistory();
+                }
+            } catch (e) {
+                alert("Failed to save test.");
+            }
+        }
+
+        async function toggleStatus(testId, currentStatus) {
+            try {
+                const res = await fetch(`${API_URL}/toggle-test-status`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ testId, status: !currentStatus })
+                });
+                if (res.ok) loadHistory();
+            } catch (err) { console.error("Toggle error:", err); }
+        }
+
+        async function loadHistory() {
+            try {
+                const res = await fetch(`${API_URL}/test-history/${userEmail}`);
+                const tests = await res.json();
+                const list = document.getElementById('history-list');
+                
+                if(!tests || tests.length === 0) {
+                    list.innerHTML = `
+                        <div style="text-align:center; padding: 40px; color: #64748b;">
+                            <p>You haven't created any tests yet.</p>
+                            <button class="save-btn" onclick="showSection('create')">Create Your First Test</button>
+                        </div>`;
+                    return;
+                }
+
+                list.innerHTML = tests.map(t => {
+                    const isActive = t.isActive !== false; 
+                    const statusClass = isActive ? 'status-active' : 'status-inactive';
+                    const statusText = isActive ? 'Active' : 'Deactivated';
+                    const toggleBtnText = isActive ? 'Deactivate' : 'Activate';
+                    const toggleBtnColor = isActive ? 'var(--danger)' : 'var(--success)';
+
+                    return `
+                    <div class="test-card" style="border-left: 5px solid ${isActive ? 'var(--success)' : 'var(--danger)'}">
+                        <div style="display: flex; justify-content: space-between; align-items: start;">
+                            <div>
+                                <div style="display: flex; align-items: center; gap: 10px;">
+                                    <strong style="font-size: 1.1rem;">${t.topic}</strong>
+                                    <span class="status-badge ${statusClass}">${statusText}</span>
+                                </div>
+                                <div style="color: #64748b; font-size: 0.85rem; margin-top: 5px;">
+                                    ${new Date(t.createdAt).toLocaleDateString()} | ${t.questions.length} Questions
+                                </div>
+                            </div>
+                            <span style="background: #eef2f7; padding: 6px 12px; border-radius: 20px; font-size: 0.85rem; font-weight:600;">
+                                ${t.responses ? t.responses.length : 0} Submissions
+                            </span>
+                        </div>
+                        <div class="action-btns">
+                            <button class="btn-share" onclick="shareTest('${t._id}')" ${!isActive ? 'disabled style="background:#ccc; cursor:not-allowed;"' : ''}>Share Link</button>
+                            <button class="btn-toggle" onclick="toggleStatus('${t._id}', ${isActive})" style="background: ${toggleBtnColor}">${toggleBtnText}</button>
+                            <button class="btn-check" onclick="viewResponses('${t._id}')">View Results</button>
+                        </div>
+                    </div>
+                `;}).join('');
+            } catch (e) { 
+                document.getElementById('history-list').innerHTML = "<p>Error loading history. Please refresh.</p>";
+            }
+        }
+
+        async function shareTest(testId) {
+            const url = `http://localhost:3001/solve-test.html?id=${testId}`;
+            if (navigator.share) {
+                try { await navigator.share({ title: 'Take My Quiz', url: url }); } catch (err) {}
+            } else {
+                await navigator.clipboard.writeText(url);
+                alert("Test link copied to clipboard!");
+            }
+        }
+
+        async function viewResponses(testId) {
+            showSection('responses-view');
+            const container = document.getElementById('responses-container');
+            container.innerHTML = "<p>Fetching student data...</p>";
+
+            try {
+                const res = await fetch(`${API_URL}/test-responses/${testId}`);
+                if (!res.ok) throw new Error("Internal Server Error");
+                const data = await res.json();
+
+                document.getElementById('response-title').innerText = `Results: ${data.topic || 'Untitled Test'}`;
+                document.getElementById('response-stats').innerText = `Total Submissions: ${data.responses ? data.responses.length : 0}`;
+
+                if (!data.responses || data.responses.length === 0) {
+                    container.innerHTML = "<p style='color:#64748b; text-align:center; padding:20px;'>No students have submitted this test yet.</p>";
+                    return;
+                }
+
+                let html = `
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>Student Details</th>
+                                <th>Score</th>
+                                <th>Date Submitted</th>
+                                <th>Action</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                `;
+
+                data.responses.forEach((resp, index) => {
+                    html += `
+                        <tr>
+                            <td>
+                                <strong>${resp.studentName}</strong><br>
+                                <small style="color:#666">${resp.studentEmail}</small>
+                            </td>
+                            <td style="font-weight: bold; color: var(--primary); font-size: 1.1rem;">
+                                ${resp.score} / ${data.questions.length}
+                            </td>
+                            <td>${new Date(resp.submittedAt).toLocaleDateString()}</td>
+                            <td>
+                                <button class="btn-check" onclick="checkIndividualTest('${testId}', ${index})">Review Answers</button>
+                            </td>
+                        </tr>
+                    `;
+                });
+
+                html += `</tbody></table>`;
+                container.innerHTML = html;
+            } catch (err) { 
+                container.innerHTML = `<div style="color:var(--danger); border: 1px solid var(--danger); padding:15px; border-radius:8px;">
+                    <strong>Error loading data:</strong> ${err.message}
+                </div>`; 
+            }
+        }
+
+        /* MODIFIED FUNCTION: Fetches the student's actual ticked answer from the data.responses array */
+        async function checkIndividualTest(testId, responseIndex) {
+    showSection('individual-review');
+    const container = document.getElementById('review-container');
+    container.innerHTML = "<div class='loader'>Generating review report...</div>";
+
+    document.getElementById('back-to-responses-btn').onclick = () => viewResponses(testId);
+
+    try {
+        // Fetch full test data including the 'answers' array inside 'responses'
+        const res = await fetch(`${API_URL}/test-responses/${testId}`);
+        const data = await res.json();
+        
+        // Get the specific student's submission
+        const studentResp = data.responses[responseIndex];
+        
+        if (!studentResp) {
+            container.innerHTML = "<p>Student response not found.</p>";
+            return;
+        }
+
+        document.getElementById('review-student-name').innerText = `Review for: ${studentResp.studentName}`;
+
+        let html = '';
+        data.questions.forEach((q, qIdx) => {
+            // CRITICAL: Look for the answer in studentResp.answers
+            // This relies on serverstudents.js having saved the 'answers' array
+            const studentChoice = (studentResp.answers && studentResp.answers[qIdx]) 
+                                  ? studentResp.answers[qIdx] 
+                                  : "No Answer provided";
+            
+            const isCorrect = studentChoice === q.correctAnswer;
+
+            html += `
+                <div style="border: 1px solid #e2e8f0; padding: 15px; margin-bottom: 15px; border-radius: 8px; border-left: 5px solid ${isCorrect ? '#28a745' : '#dc3545'}">
+                    <p style="margin:0 0 10px 0;"><strong>Q${qIdx + 1}: ${q.question}</strong></p>
+                    <p style="margin:5px 0;">Student's Answer: <span style="font-weight: bold; color: ${isCorrect ? '#28a745' : '#dc3545'}">${studentChoice}</span></p>
+                    ${!isCorrect ? `<p style="margin:5px 0;">Correct Answer: <span style="color:#28a745; font-weight:bold">${q.correctAnswer}</span></p>` : ''}
+                    <p style="margin-top:10px; font-size:0.9rem; color:#475569; background:#f8fafc; padding:8px; border-radius:4px;">
+                        <strong>Explanation:</strong> ${q.justification || q.explanation || 'Extracted from document'}
+                    </p>
+                </div>
+            `;
+        });
+
+        container.innerHTML = html;
+    } catch (err) { 
+        console.error(err);
+        container.innerHTML = "<p>Error loading individual review. Check console for details.</p>"; 
+    }
+}
+
+        function closeModal() {
+            document.getElementById('qr-modal').style.display = 'none';
+            document.getElementById('overlay').style.display = 'none';
+            showSection('history');
+        }
+
+        function logout() { localStorage.clear(); window.location.href = 'login.html'; }
+    </script>
+</body>
+</html>

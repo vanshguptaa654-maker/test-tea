@@ -1,0 +1,120 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Register | TestGen AI</title>
+    <link rel="stylesheet" href="style.css">
+    <style>
+        :root { --primary: #4a90e2; --bg: #f4f7f6; }
+        body { font-family: 'Segoe UI', sans-serif; background: var(--bg); display: flex; justify-content: center; align-items: center; height: 100vh; margin: 0; }
+        .card { background: white; padding: 2rem; border-radius: 12px; box-shadow: 0 10px 25px rgba(0,0,0,0.1); width: 100%; max-width: 400px; }
+        h2 { text-align: center; color: #333; margin-bottom: 1.5rem; }
+        input { width: 100%; padding: 12px; margin: 10px 0; border: 1px solid #ddd; border-radius: 6px; box-sizing: border-box; font-size: 1rem; }
+        button { width: 100%; padding: 12px; background: var(--primary); color: white; border: none; border-radius: 6px; cursor: pointer; font-size: 1rem; font-weight: 600; transition: 0.3s; }
+        button:hover { background: #357abd; }
+        .link-text { text-align: center; margin-top: 15px; font-size: 0.9rem; }
+        .link-text a { color: var(--primary); text-decoration: none; }
+        #otp-section { display: none; } /* Hidden initially */
+        .status-msg { font-size: 0.85rem; text-align: center; margin-top: 10px; }
+    </style>
+</head>
+<body>
+
+    <div class="card">
+        <h2>Create Account</h2>
+        
+        <form id="registerForm">
+            <input type="text" id="name" placeholder="Full Name" required>
+            <input type="email" id="email" placeholder="Email Address" required>
+            <input type="password" id="pass" placeholder="Password" required>
+            <button type="submit" id="regBtn">Send OTP</button>
+        </form>
+
+        <div id="otp-section">
+            <p style="text-align: center; font-size: 0.9rem; color: #666;">Enter the 6-digit code sent to your email.</p>
+            <input type="text" id="otp-input" placeholder="Enter OTP" maxlength="6">
+            <button onclick="verifyOTP()">Verify & Register</button>
+        </div>
+
+        <div id="msg" class="status-msg"></div>
+
+        <div class="link-text">
+            Already have an account? <a href="login.html">Login here</a>
+        </div>
+    </div>
+
+    <script>
+        const API_URL = "http://localhost:3000/api";
+        const registerForm = document.getElementById('registerForm');
+        const otpSection = document.getElementById('otp-section');
+        const msg = document.getElementById('msg');
+
+        // Handle Initial Registration (Sending OTP)
+        registerForm.onsubmit = async (e) => {
+            e.preventDefault();
+            const userData = {
+                name: document.getElementById('name').value,
+                email: document.getElementById('email').value,
+                password: document.getElementById('pass').value
+            };
+
+            msg.innerText = "Sending OTP... Please wait.";
+            msg.style.color = "blue";
+
+            try {
+                const response = await fetch(`${API_URL}/register`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(userData)
+                });
+
+                const data = await response.json();
+
+                if (response.ok) {
+                    registerForm.style.display = 'none';
+                    otpSection.style.display = 'block';
+                    msg.innerText = "OTP sent successfully!";
+                    msg.style.color = "green";
+                } else {
+                    msg.innerText = data.error || "Registration failed.";
+                    msg.style.color = "red";
+                }
+            } catch (err) {
+                msg.innerText = "Server error. Is the backend running?";
+                msg.style.color = "red";
+            }
+        };
+
+        // Handle OTP Verification
+        async function verifyOTP() {
+            const email = document.getElementById('email').value;
+            const otp = document.getElementById('otp-input').value;
+
+            try {
+                const response = await fetch(`${API_URL}/verify-otp`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ email, otp })
+                });
+
+                const data = await response.json();
+
+                if (response.ok) {
+                    msg.innerText = "Verification successful! Redirecting...";
+                    msg.style.color = "green";
+                    setTimeout(() => {
+                        window.location.href = 'login.html';
+                    }, 2000);
+                } else {
+                    msg.innerText = data.error || "Invalid OTP.";
+                    msg.style.color = "red";
+                }
+            } catch (err) {
+                msg.innerText = "Error verifying OTP.";
+                msg.style.color = "red";
+            }
+        }
+    </script>
+</body>
+</html>

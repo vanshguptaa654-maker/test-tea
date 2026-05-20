@@ -1,0 +1,116 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Forgot Password - TestGen Pro</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+</head>
+<body class="bg-slate-50 flex items-center justify-center min-h-screen">
+
+    <div class="bg-white p-8 rounded-xl shadow-lg w-full max-w-md">
+        <h2 class="text-2xl font-bold text-slate-800 mb-6 text-center">Reset Password</h2>
+
+        <div id="step1">
+            <p class="text-slate-600 mb-4">Enter your registered email to receive an OTP.</p>
+            <input type="email" id="emailInput" placeholder="Email Address" class="w-full p-3 border rounded-lg mb-4 focus:ring-2 focus:ring-blue-500 outline-none">
+            <button onclick="sendOTP()" id="nextBtn" class="w-full bg-blue-600 text-white py-3 rounded-lg font-semibold hover:bg-blue-700 transition">Next</button>
+        </div>
+
+        <div id="step2" class="hidden">
+            <div class="bg-blue-50 p-4 rounded-lg mb-4">
+                <p class="text-sm text-blue-600 font-medium">Account Found:</p>
+                <p id="userName" class="text-slate-800 font-bold"></p>
+                <p id="userEmailDisplay" class="text-slate-600 text-sm"></p>
+            </div>
+            <p class="text-slate-600 mb-2">Enter the 6-digit code sent to your email.</p>
+            <input type="text" id="otpInput" placeholder="Enter OTP" class="w-full p-3 border rounded-lg mb-4 tracking-widest text-center text-xl font-bold">
+            
+            <p class="text-slate-600 mb-2">New Password</p>
+            <input type="password" id="newPassword" placeholder="••••••••" class="w-full p-3 border rounded-lg mb-4">
+            
+            <button onclick="resetPassword()" class="w-full bg-green-600 text-white py-3 rounded-lg font-semibold hover:bg-green-700 transition">Update Password</button>
+        </div>
+
+        <div id="step3" class="hidden text-center">
+            <div class="text-green-500 text-5xl mb-4">✓</div>
+            <h3 class="text-xl font-bold mb-2">Success!</h3>
+            <p class="text-slate-600 mb-6">Your password has been updated.</p>
+            <a href="login.html" class="text-blue-600 font-semibold">Back to Login</a>
+        </div>
+
+        <p id="errorMsg" class="text-red-500 text-sm mt-4 text-center hidden"></p>
+    </div>
+
+    <script>
+        let userEmail = "";
+
+        async function sendOTP() {
+            const email = document.getElementById('emailInput').value;
+            const btn = document.getElementById('nextBtn');
+            const errorMsg = document.getElementById('errorMsg');
+
+            if (!email) return alert("Please enter email");
+
+            btn.innerText = "Processing...";
+            btn.disabled = true;
+
+            try {
+                // First, we need to get user details to display them (optional but requested)
+                // Note: You might need a small helper route or use the response from forgot-password
+                const response = await fetch('/api/forgot-password', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ email })
+                });
+
+                const data = await response.json();
+
+                if (response.ok) {
+                    userEmail = email;
+                    // Logic to show UI
+                    document.getElementById('step1').classList.add('hidden');
+                    document.getElementById('step2').classList.remove('hidden');
+                    document.getElementById('userEmailDisplay').innerText = email;
+                    // Note: Your current server.js /forgot-password doesn't return the Name. 
+                    // To show the name, you'd modify the backend to return { name: user.name }
+                    document.getElementById('userName').innerText = "Hello User"; 
+                    errorMsg.classList.add('hidden');
+                } else {
+                    errorMsg.innerText = data.error;
+                    errorMsg.classList.remove('hidden');
+                }
+            } catch (err) {
+                alert("Connection Error");
+            } finally {
+                btn.innerText = "Next";
+                btn.disabled = false;
+            }
+        }
+
+        async function resetPassword() {
+            const otp = document.getElementById('otpInput').value;
+            const newPassword = document.getElementById('newPassword').value;
+
+            try {
+                const response = await fetch('/api/reset-password', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ email: userEmail, otp, newPassword })
+                });
+
+                const data = await response.json();
+
+                if (response.ok) {
+                    document.getElementById('step2').classList.add('hidden');
+                    document.getElementById('step3').classList.remove('hidden');
+                } else {
+                    alert(data.error);
+                }
+            } catch (err) {
+                alert("Error updating password");
+            }
+        }
+    </script>
+</body>
+</html>

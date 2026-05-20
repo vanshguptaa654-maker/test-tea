@@ -1,0 +1,99 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Login | TestGen AI</title>
+    <link rel="stylesheet" href="style.css">
+    <style>
+        :root { --primary: #4a90e2; --bg: #f4f7f6; }
+        body { font-family: 'Segoe UI', sans-serif; background: var(--bg); display: flex; justify-content: center; align-items: center; height: 100vh; margin: 0; }
+        .card { background: white; padding: 2.5rem; border-radius: 12px; box-shadow: 0 10px 25px rgba(0,0,0,0.1); width: 100%; max-width: 380px; }
+        h2 { text-align: center; color: #333; margin-bottom: 0.5rem; }
+        p.subtitle { text-align: center; color: #666; font-size: 0.9rem; margin-bottom: 1.5rem; }
+        input { width: 100%; padding: 12px; margin: 10px 0; border: 1px solid #ddd; border-radius: 6px; box-sizing: border-box; font-size: 1rem; }
+        button { width: 100%; padding: 12px; background: var(--primary); color: white; border: none; border-radius: 6px; cursor: pointer; font-size: 1rem; font-weight: 600; margin-top: 10px; transition: 0.3s; }
+        button:hover { background: #357abd; }
+        .footer-links { display: flex; justify-content: space-between; margin-top: 20px; font-size: 0.85rem; }
+        .footer-links a { color: var(--primary); text-decoration: none; font-weight: 500; }
+        .footer-links a:hover { text-decoration: underline; }
+        #error-msg { color: #d9534f; font-size: 0.85rem; text-align: center; margin-top: 10px; display: none; }
+    </style>
+</head>
+<body>
+
+    <div class="card">
+        <h2>Welcome Back</h2>
+        <p class="subtitle">Please enter your details to login</p>
+        
+        <form id="loginForm">
+            <input type="email" id="email" placeholder="Email Address" required>
+            <input type="password" id="pass" placeholder="Password" required>
+            <button type="submit" id="loginBtn">Login</button>
+        </form>
+
+        <div id="error-msg"></div>
+
+        <div class="footer-links">
+            <a href="forget.html">Forgot Password?</a>
+            <a href="register.html">Create Account</a>
+        </div>
+    </div>
+
+    <script>
+        const API_URL = "http://localhost:3000/api";
+        const loginForm = document.getElementById('loginForm');
+        const errorMsg = document.getElementById('error-msg');
+
+        loginForm.onsubmit = async (e) => {
+            e.preventDefault();
+            
+            const email = document.getElementById('email').value;
+            const password = document.getElementById('pass').value;
+            const loginBtn = document.getElementById('loginBtn');
+
+            // UI Feedback
+            loginBtn.innerText = "Authenticating...";
+            loginBtn.disabled = true;
+            errorMsg.style.display = "none";
+
+            try {
+                const response = await fetch(`${API_URL}/login`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ email, password })
+                });
+
+                const data = await response.json();
+
+                if (response.ok) {
+                    // Store user data and token in localStorage
+                    localStorage.setItem('token', data.token);
+                    localStorage.setItem('userEmail', data.user.email);
+                    localStorage.setItem('userName', data.user.name);
+
+                    // Redirect to Dashboard
+                    window.location.href = 'dashboard.html';
+                } else {
+                    errorMsg.innerText = data.error || "Login failed. Please check your credentials.";
+                    errorMsg.style.display = "block";
+                    loginBtn.innerText = "Login";
+                    loginBtn.disabled = false;
+                }
+            } catch (err) {
+                errorMsg.innerText = "Cannot connect to server. Ensure backend is running.";
+                errorMsg.style.display = "block";
+                loginBtn.innerText = "Login";
+                loginBtn.disabled = false;
+            }
+        };
+
+        // If the user is already logged in, skip the login page
+        window.onload = () => {
+            if(localStorage.getItem('token')) {
+                window.location.href = 'dashboard.html';
+            }
+        };
+    </script>
+</body>
+</html>
